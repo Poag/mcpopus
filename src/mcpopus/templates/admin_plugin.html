@@ -73,6 +73,8 @@
 <input type="hidden" name="csrf" value="{{ csrf }}">
 {% if tools %}
 <p class="mut">Tick the tools this plugin should serve. A new plugin starts with only its read tools on. Write and admin tools can change or delete data, and a plugin may have its own settings (for example folders it may write to) that must also allow it.</p>
+<button hidden aria-hidden="true" tabindex="-1">Save</button>{# first submit button is the Enter-key default, so Enter never means a bulk action #}
+<p>Bulk enable (adds to the ticks below, then saves): <button name="bulk" value="all">All</button> <button name="bulk" value="read">Read</button> <button name="bulk" value="write">Write</button></p>
 <table class="grid"><tr><th style="width:5rem">Served</th><th>Tool</th><th>Kind</th></tr>
 {% for t in tools %}<tr>
 <td><input type="checkbox" id="tool_{{ t.name }}" name="tool_{{ t.name }}" value="1" {{ "checked" if t.served }}></td>

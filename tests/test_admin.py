@@ -166,6 +166,13 @@ async def test_policy_form_is_one_tick_box_per_tool(running):
         assert await tools() == ["info"] and running.host.configs.get("mail").policy.read_only is True
         r = await c.post("/plugins/mail/policy", data={**base, "max_output_bytes": "5", "tool_info": "1"})
         assert r.status_code == 400
+        await c.post("/plugins/mail/policy", data={**base, "bulk": "write"})  # bulk buttons only add: untick everything, then enable the write group
+        assert await tools() == ["mutate"]
+        await c.post("/plugins/mail/policy", data={**base, "bulk": "read"})
+        assert await tools() == ["info"]
+        await c.post("/plugins/mail/policy", data={**base, "bulk": "all"})
+        assert await tools() == ["info", "mutate"]
+        await c.post("/plugins/mail/policy", data={**base, "tool_info": "1"})
         await c.post("/plugins/mail/action", data={"csrf": csrf, "action": "unload"})  # not loaded: tool choices are kept, numbers update
         await c.post("/plugins/mail/policy", data={**base, "rate_limit_per_minute": "7"})
         pol = running.host.configs.get("mail").policy

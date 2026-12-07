@@ -482,8 +482,11 @@ class Admin:
                 keep = dict(read_only=current.read_only, allow_tools=current.allow_tools, deny_tools=current.deny_tools, enable_tools=current.enable_tools)
             else:  # one tick box per tool: ticked is served; read tools are denied when unticked, write and admin tools enabled when ticked
                 declared = {m.name: m for m in lp.declared}
-                enable = [n for n, m in declared.items() if m.tier != "read" and f.get(f"tool_{n}") == "1"]
-                deny = [n for n, m in declared.items() if m.tier == "read" and f.get(f"tool_{n}") != "1"]
+                bulk = f.get("bulk", "")  # "Enable all / read / write" buttons: add that group to whatever is ticked
+                def ticked(n: str, m) -> bool:
+                    return f.get(f"tool_{n}") == "1" or m.kind == "tool" and (bulk == "all" or bulk == m.tier and bulk in ("read", "write"))
+                enable = [n for n, m in declared.items() if m.tier != "read" and ticked(n, m)]
+                deny = [n for n, m in declared.items() if m.tier == "read" and not ticked(n, m)]
                 keep = dict(read_only=not enable, allow_tools=[], deny_tools=deny, enable_tools=enable)
             pol = Policy(**keep, rate_limit_per_minute=int(f.get("rate_limit_per_minute", "60")),
                          max_output_bytes=int(f.get("max_output_bytes", "65536")))
