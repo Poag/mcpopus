@@ -31,6 +31,7 @@ SECURITY_HEADERS = {
 }
 
 MAX_FORM_BYTES = 16 * 1024
+MAX_ADMIN_FORM_BYTES = 512 * 1024  # signed-in admin forms only: a plugin with hundreds of tools posts one tick box each
 
 
 def html_page(template: str, status: int = 200, **ctx: Any) -> HTMLResponse:
@@ -69,10 +70,10 @@ async def read_form(request: Request) -> dict[str, str]:
     return dict(parse_qsl(body.decode("utf-8", "replace"), keep_blank_values=True))
 
 
-async def read_form_multi(request: Request) -> list[tuple[str, str]]:
+async def read_form_multi(request: Request, limit: int = MAX_FORM_BYTES) -> list[tuple[str, str]]:
     from urllib.parse import parse_qsl
 
-    return parse_qsl((await read_body(request)).decode("utf-8", "replace"), keep_blank_values=True)
+    return parse_qsl((await read_body(request, limit)).decode("utf-8", "replace"), keep_blank_values=True)
 
 
 def client_ip(request: Request, trust_proxy_headers: bool) -> str:

@@ -25,7 +25,7 @@ from .ratelimit import RateLimiter
 from .routing import valid_plugin_name
 from .sources import SourceError
 from .store import Client
-from .web import BodyTooLarge, client_ip, html_page, read_form_multi
+from .web import MAX_ADMIN_FORM_BYTES, BodyTooLarge, client_ip, html_page, read_form_multi
 
 log = logging.getLogger("mcpopus.admin")
 REALM = "admin"
@@ -100,7 +100,7 @@ class Admin:
             renewed = self._renew(session)
             if request.method == "POST":
                 try:
-                    form = dict(await read_form_multi(request))
+                    form = dict(await read_form_multi(request, MAX_ADMIN_FORM_BYTES))
                 except BodyTooLarge:
                     return html_page("error.html", 413, title="Request too large", message="")
                 request.state.form = form

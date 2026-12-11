@@ -179,6 +179,16 @@ async def test_policy_form_is_one_tick_box_per_tool(running):
         assert pol.rate_limit_per_minute == 7 and pol.read_only is True
 
 
+async def test_policy_form_accepts_a_plugin_with_hundreds_of_tools(running):
+    make_plugin(running.plugins_dir, "mail", IMAPISH)
+    async with running.admin() as (c, csrf):
+        big = {"csrf": csrf, "rate_limit_per_minute": "60", "max_output_bytes": "65536", "tool_info": "1"}
+        big.update({f"tool_filler_{i:04d}_some_long_tool_name": "1" for i in range(1200)})  # well over the 16 KiB sign-in form cap
+        assert (await c.post("/plugins/mail/policy", data=big)).status_code in (200, 303)
+        huge = {**big, "pad": "x" * (600 * 1024)}
+        assert (await c.post("/plugins/mail/policy", data=huge)).status_code == 413
+
+
 async def test_access_page_revokes_grants_and_clients(running):
     reg, tok = await get_tokens(running, "hello")
     async with running.admin() as (c, csrf):
