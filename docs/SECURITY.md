@@ -94,3 +94,10 @@ only, so no install-time code runs; exact pins with optional hashes; pip with `-
 compromised package (or a compromised PyPI account for one) is as bad as a compromised plugin; an unhashed pin only fixes the version, not the
 bytes; transitive dependencies are not pinned unless the plugin lists them; pip needs outbound access to the package index. Read the list
 before you tick the trust box, and prefer hashed pins for anything sensitive.
+
+## Upload links
+
+`PUT /<plugin>/upload/<ticket>` is the one plugin route that takes no bearer token. The 256-bit ticket is issued only by a tool the
+owner enabled, works once, expires, and is bound to the plugin generation. It is kept hashed and in memory only. Anyone who sees an
+unused link can send their own content to the destination fixed when it was made. Revoking a client does not cancel a link it already
+holds; reloading the plugin does. With `MCPOPUS_ACCESS_LOG=true` the path, ticket included, appears in the access log.

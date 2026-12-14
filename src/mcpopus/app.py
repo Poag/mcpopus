@@ -58,7 +58,7 @@ class Host:
         sources = Sources(settings.config_dir, settings.data_dir, settings.default_source_url)
         stats = Stats(store)
         packages = Packages(settings.data_dir, settings.allow_package_install, settings.pip_index_url, settings.pip_find_links)
-        manager = PluginManager(settings.plugins_dir, settings.data_dir, configs, audit, sources.installed_paths, stats=stats, packages=packages, stateless=settings.stateless_http)
+        manager = PluginManager(settings.plugins_dir, settings.data_dir, configs, audit, sources.installed_paths, stats=stats, packages=packages, stateless=settings.stateless_http, public_url_for=routing.resource_url)
         oauth = OAuthServer(settings, store, routing, manager.is_loaded)
         return cls(settings, store, routing, audit, configs, manager, oauth, sources, stats)
 
@@ -123,7 +123,7 @@ def build_public_app(host: Host) -> Starlette:
             await host.manager.stop()
 
     gateway = Gateway(host.routing, host.oauth, host.manager, host.stats, host.settings.trust_proxy_headers, host.settings.stats_record_ip)
-    routes = [Route("/healthz", healthz), *host.oauth.routes(), Route("/{path:path}", gateway, methods=["GET", "POST", "DELETE", "OPTIONS", "HEAD"])]
+    routes = [Route("/healthz", healthz), *host.oauth.routes(), Route("/{path:path}", gateway, methods=["GET", "POST", "PUT", "DELETE", "OPTIONS", "HEAD"])]
     return Starlette(routes=routes, lifespan=lifespan)
 
 

@@ -43,6 +43,7 @@ from .plugin import MARK, Meta, NullStatsHook, Plugin, PluginContext, PluginHost
 from .pluginconfig import ConfigError, ConfigStore, Policy, secret_fields, validate_config
 from .ratelimit import RateLimiter
 from .routing import valid_plugin_name
+from .uploads import UploadHook, UploadStore
 
 log = logging.getLogger("mcpopus.manager")
 SETUP_TIMEOUT = 30.0
@@ -160,7 +161,10 @@ class PluginServer(MCPServer):
 
 class PluginManager:
     def __init__(self, plugins_dir: Path, data_dir: Path, configs: ConfigStore, audit: AuditLog,
-                 extra_paths: Callable[[], dict[str, Path]] | None = None, stats: Any = None, packages: Packages | None = None, stateless: bool = True) -> None:
+                 extra_paths: Callable[[], dict[str, Path]] | None = None, stats: Any = None, packages: Packages | None = None, stateless: bool = True,
+                 public_url_for: Callable[[str], str] | None = None) -> None:
+        self.uploads = UploadStore()
+        self.public_url_for = public_url_for  # plugin name -> its public address; None: no upload links
         self.packages = packages
         self.stateless = stateless  # no MCP session ids: a restart or reload cannot strand a client that holds one
         self.stats = stats  # a Stats, or None (no usage recording)
@@ -392,7 +396,8 @@ class PluginManager:
             def audit_hook(**kw: Any) -> None:
                 self.audit.record(plugin=name, **kw)
 
-            ctx = PluginContext(name, cfg, data_dir, logger, http, audit_hook, self.stats.hook(name) if self.stats else NullStatsHook())
+            uploads = UploadHook(self.uploads, name, gen, self.public_url_for(name), current_client.get) if self.public_url_for else None
+            ctx = PluginContext(name, cfg, data_dir, logger, http, audit_hook, self.stats.hook(name) if self.stats else NullStatsHook(), uploads)
             host = PluginHost(ctx)
             try:
                 await asyncio.wait_for(setup(host), SETUP_TIMEOUT)

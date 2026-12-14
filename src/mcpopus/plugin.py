@@ -89,6 +89,7 @@ class PluginContext:
     http: httpx2.AsyncClient
     audit: AuditHook
     stats: Any = None  # StatsHook: stats.count("bytes_written", n). Absent on hosts older than 0.2.0, so use getattr(ctx, "stats", None)
+    uploads: Any = None  # UploadHook: uploads.create(payload, max_bytes) -> URL. Absent on hosts older than 1.1.0; see uploads.py
 
 
 class NullStatsHook:

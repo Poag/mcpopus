@@ -72,6 +72,25 @@ What happens:
 | `audit` | a callable that adds a line to the audit log (rarely needed: tool calls are audited for you) |
 | `stats` | `ctx.stats.count("bytes_written", n)` adds to a named usage counter shown on the plugin's page (see Usage statistics). Absent on hosts older than 0.2.0: use `getattr(self.ctx, "stats", None)` |
 
+## Upload links (host 1.1.0 and later)
+
+A file should not travel as a tool argument: the model would have to write every byte. Instead a `write` tool returns a one-time link:
+
+```python
+@tool(tier="write")
+async def make_link(self, name: str) -> str:
+    return self.ctx.uploads.create({"name": name}, max_bytes=10_000_000)
+
+async def receive_upload(self, payload: dict, data: bytes) -> dict:
+    ...  # store it; return something JSON-serialisable, or raise ToolError
+```
+
+The client sends the file with `curl -T file <link>`. The link needs no OAuth token, so treat it as a password: it works once, expires
+after ten minutes (`ttl`, at most an hour), is dropped by a reload (which is how a policy change takes effect) or restart, and is capped
+at `max_bytes` (never over 100 MB). `payload` stays on the host. Validate everything that matters when the link is made and again in
+`receive_upload`. Replies: 201 stored, 404 unknown or used link, 409 your `ToolError`, 413 too large, 503 busy (two uploads at a time).
+On older hosts `ctx.uploads` is absent: use `getattr(self.ctx, "uploads", None)`.
+
 ## Arguments a tool does not declare
 
 From host 0.2.0 a call that names an argument the tool does not declare is refused with an error that lists the names it accepts
